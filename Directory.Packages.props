@@ -5,17 +5,13 @@
   </PropertyGroup>
 
   <ItemGroup Label="E2E (browser-driven tests)">
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
-    <!-- GHSA-qhrr-8q5h-9q3h: patch the MessagePack dependency brought in by Aspire. -->
-    <PackageVersion Include="MessagePack" Version="2.5.307" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageVersion Include="Otp.NET" Version="1.4.1" />
   </ItemGroup>
 
   <ItemGroup Label="bUnit (component tests)">
     <PackageVersion Include="bunit" Version="2.15.2" />
-    <!-- GHSA-rqwp-67g9-2w53: patch the Microsoft.Extensions.Validation dependency brought in by bunit. -->
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
