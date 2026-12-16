@@ -7,7 +7,9 @@
     {
         if (firstRender)
         {
+#pragma warning disable BL0016 // Unguarded on purpose: the test proves loose JS interop does not throw.
             await JS.InvokeVoidAsync("someJsFunction");
+#pragma warning restore BL0016
         }
     }
 }
