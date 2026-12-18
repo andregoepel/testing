@@ -278,7 +278,7 @@ public class MailHogClientTests
         var ex = await Assert.ThrowsAsync<TimeoutException>(() =>
             client.WaitForMessageBodyAsync(
                 "bob@e2e.test",
-                TimeSpan.FromMilliseconds(700),
+                TimeSpan.FromSeconds(2),
                 TestContext.Current.CancellationToken
             )
         );
