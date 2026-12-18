@@ -9,9 +9,15 @@ namespace AndreGoepel.Testing.E2E;
 /// Thin client over the MailHog HTTP API so tests can assert on emails the app actually delivered
 /// (confirmation links, password-reset links, etc.).
 /// </summary>
-public sealed partial class MailHogClient(string baseUrl) : IEmailLinkSource, IDisposable
+public sealed partial class MailHogClient : IEmailLinkSource, IDisposable
 {
-    private readonly HttpClient _http = new() { BaseAddress = new Uri(baseUrl) };
+    private readonly HttpClient _http;
+
+    public MailHogClient(string baseUrl)
+        : this(new HttpClientHandler(), baseUrl) { }
+
+    internal MailHogClient(HttpMessageHandler handler, string baseUrl) =>
+        _http = new HttpClient(handler) { BaseAddress = new Uri(baseUrl) };
 
     /// <summary>Deletes every message so a test starts from a known-empty inbox.</summary>
     public async Task ClearAsync(CancellationToken ct = default)

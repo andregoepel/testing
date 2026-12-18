@@ -46,20 +46,27 @@ public class E2EAppFixture(E2EAppFixtureOptions options) : IAsyncLifetime
         var notifications = _app.Services.GetRequiredService<ResourceNotificationService>();
         await notifications.WaitForResourceHealthyAsync(options.WebResourceName, startupCts.Token);
 
-        AppBaseUrl = _app.GetEndpoint(options.WebResourceName, "https").ToString();
-        Mail = CreateMailSource();
+        var appBaseUrl = _app.GetEndpoint(options.WebResourceName, "https").ToString();
 
         _playwright = await Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(
+        var browser = await _playwright.Chromium.LaunchAsync(
             new BrowserTypeLaunchOptions { Headless = !IsHeaded }
         );
+        AttachBrowser(browser, appBaseUrl, CreateMailSource(appBaseUrl));
     }
 
-    private IEmailLinkSource? CreateMailSource()
+    internal void AttachBrowser(IBrowser browser, string appBaseUrl, IEmailLinkSource? mail)
+    {
+        _browser = browser;
+        AppBaseUrl = appBaseUrl;
+        Mail = mail;
+    }
+
+    private IEmailLinkSource? CreateMailSource(string appBaseUrl)
     {
         if (options.MailSourceFactory is not null)
         {
-            return options.MailSourceFactory(AppBaseUrl);
+            return options.MailSourceFactory(appBaseUrl);
         }
 
         if (options.MailHogResourceName is not null)

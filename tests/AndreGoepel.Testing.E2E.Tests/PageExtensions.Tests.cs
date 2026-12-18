@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using NSubstitute;
 
 namespace AndreGoepel.Testing.E2E.Tests;
 
@@ -193,4 +194,157 @@ public class PageExtensionsTests
                     element.QuerySelectorAll(PageExtensions.SubmitControlSelector)
                 ),
         ];
+
+    #region Page interaction
+
+    private static IPage PageAt(string url)
+    {
+        var page = Substitute.For<IPage>();
+        page.Url.Returns(url);
+        return page;
+    }
+
+    private static void NavigateTo(IPage page, string url) =>
+        page.WaitForURLAsync(Arg.Any<Func<string, bool>>(), Arg.Any<PageWaitForURLOptions>())
+            .Returns(call =>
+                call.Arg<Func<string, bool>>()(url)
+                    ? Task.CompletedTask
+                    : throw new TimeoutException("predicate never matched")
+            );
+
+    [Fact]
+    public async Task WaitForBlazorAsync_WaitsForNetworkIdleAndCircuit()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+
+        // Act
+        await page.WaitForBlazorAsync();
+
+        // Assert
+        await page.Received(1).WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.Received(1)
+            .WaitForFunctionAsync(Arg.Is<string>(js => js.Contains("window.Blazor")));
+    }
+
+    [Fact]
+    public async Task GotoAsync_NavigatesThenWaitsForBlazor()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+
+        // Act
+        await PageExtensions.GotoAsync(page, "/Account/Login");
+
+        // Assert
+        await page.Received(1).GotoAsync("/Account/Login");
+        await page.Received(1).WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    [Fact]
+    public async Task FillFieldAsync_TargetsInputByName()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+
+        // Act
+        await page.FillFieldAsync("Email", "bob@e2e.test");
+
+        // Assert
+        await page.Received(1).FillAsync("[name='Email']", "bob@e2e.test");
+    }
+
+    [Fact]
+    public async Task ClickButtonAsync_ClicksFirstButtonWithCaption()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+        var button = Substitute.For<ILocator>();
+        page.GetByRole(AriaRole.Button, Arg.Is<PageGetByRoleOptions>(o => o.Name == "Save"))
+            .First.Returns(button);
+
+        // Act
+        await page.ClickButtonAsync("Save");
+
+        // Assert
+        await button.Received(1).ClickAsync();
+    }
+
+    [Fact]
+    public async Task ClickLinkAsync_ClicksFirstLinkWithCaption()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+        var link = Substitute.For<ILocator>();
+        page.GetByRole(AriaRole.Link, Arg.Is<PageGetByRoleOptions>(o => o.Name == "Register"))
+            .First.Returns(link);
+
+        // Act
+        await page.ClickLinkAsync("Register");
+
+        // Assert
+        await link.Received(1).ClickAsync();
+    }
+
+    [Fact]
+    public async Task ClickSubmitAsync_WithoutScope_ClicksFirstSubmitOnPage()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+        var submit = Substitute.For<ILocator>();
+        page.Locator(PageExtensions.SubmitControlSelector).First.Returns(submit);
+
+        // Act
+        await page.ClickSubmitAsync();
+
+        // Assert
+        await submit.Received(1).ClickAsync();
+    }
+
+    [Fact]
+    public async Task ClickSubmitAsync_WithScope_ClicksFirstSubmitInsideScope()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/");
+        var submit = Substitute.For<ILocator>();
+        page.Locator("#dialog").Locator(PageExtensions.SubmitControlSelector).First.Returns(submit);
+
+        // Act
+        await page.ClickSubmitAsync("#dialog");
+
+        // Assert
+        await submit.Received(1).ClickAsync();
+    }
+
+    [Fact]
+    public async Task AssertOnPathAsync_PathReached_Completes()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/Account/Manage");
+        NavigateTo(page, "https://app.test/Account/Manage");
+
+        // Act
+        var ex = await Record.ExceptionAsync(() => page.AssertOnPathAsync("/Account/Manage/"));
+
+        // Assert
+        Assert.Null(ex);
+    }
+
+    [Fact]
+    public async Task AssertOnPathAsync_PathNeverReached_ThrowsWithActualUrl()
+    {
+        // Arrange
+        var page = PageAt("https://app.test/Account/Login");
+        NavigateTo(page, "https://app.test/Account/Login");
+
+        // Act
+        var ex = await Assert.ThrowsAsync<TimeoutException>(() =>
+            page.AssertOnPathAsync("/Account/Manage")
+        );
+
+        // Assert
+        Assert.Contains("https://app.test/Account/Login", ex.Message);
+    }
+
+    #endregion
 }

@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
+using AndreGoepel.Testing.E2E.Tests.TestSupport;
 
 namespace AndreGoepel.Testing.E2E.Tests;
 
@@ -181,4 +183,137 @@ public class MailHogClientTests
     }
 
     private static JsonElement ParsePart(string json) => JsonDocument.Parse(json).RootElement;
+
+    #region HTTP
+
+    private const string BaseUrl = "http://mailhog.test/";
+
+    private const string ConfirmationSearchResult = """
+        {"items":[{"Content":{"Body":"Confirm: https://app.test/Account/ConfirmEmail?userId=1"},"MIME":null}]}
+        """;
+
+    [Fact]
+    public async Task ClearAsync_Success_DeletesAllMessages()
+    {
+        // Arrange
+        var handler = new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        using var client = new MailHogClient(handler, BaseUrl);
+
+        // Act
+        await client.ClearAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Delete, request.Method);
+        Assert.Equal("http://mailhog.test/api/v1/messages", request.RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task ClearAsync_ServerError_Throws()
+    {
+        // Arrange
+        var handler = new StubHttpHandler(_ => new HttpResponseMessage(
+            HttpStatusCode.InternalServerError
+        ));
+        using var client = new MailHogClient(handler, BaseUrl);
+
+        // Act / Assert
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            client.ClearAsync(TestContext.Current.CancellationToken)
+        );
+    }
+
+    [Fact]
+    public async Task WaitForLinkAsync_MessageDelivered_ReturnsMatchingLink()
+    {
+        // Arrange
+        var handler = StubHttpHandler.Json(ConfirmationSearchResult);
+        using var client = new MailHogClient(handler, BaseUrl);
+
+        // Act
+        var link = await client.WaitForLinkAsync(
+            "bob@e2e.test",
+            "Account/ConfirmEmail",
+            ct: TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        Assert.Equal("https://app.test/Account/ConfirmEmail?userId=1", link);
+        Assert.Contains(
+            "query=bob%40e2e.test",
+            Assert.Single(handler.Requests).RequestUri!.ToString()
+        );
+    }
+
+    [Fact]
+    public async Task WaitForLinkAsync_NoMatchingLink_ThrowsWithBody()
+    {
+        // Arrange
+        using var client = new MailHogClient(
+            StubHttpHandler.Json(ConfirmationSearchResult),
+            BaseUrl
+        );
+
+        // Act
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.WaitForLinkAsync(
+                "bob@e2e.test",
+                "Account/ResetPassword",
+                ct: TestContext.Current.CancellationToken
+            )
+        );
+
+        // Assert
+        Assert.Contains("Account/ConfirmEmail", ex.Message);
+    }
+
+    [Fact]
+    public async Task WaitForMessageBodyAsync_NothingDelivered_PollsUntilTimeout()
+    {
+        // Arrange
+        var handler = StubHttpHandler.Json("""{"items":[]}""");
+        using var client = new MailHogClient(handler, BaseUrl);
+
+        // Act
+        var ex = await Assert.ThrowsAsync<TimeoutException>(() =>
+            client.WaitForMessageBodyAsync(
+                "bob@e2e.test",
+                TimeSpan.FromMilliseconds(700),
+                TestContext.Current.CancellationToken
+            )
+        );
+
+        // Assert
+        Assert.Contains("bob@e2e.test", ex.Message);
+        Assert.True(handler.Requests.Count >= 2);
+    }
+
+    [Fact]
+    public async Task WaitForMessageBodyAsync_ResponseWithoutItems_KeepsWaiting()
+    {
+        // Arrange
+        using var client = new MailHogClient(StubHttpHandler.Json("{}"), BaseUrl);
+
+        // Act / Assert
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            client.WaitForMessageBodyAsync(
+                "bob@e2e.test",
+                TimeSpan.FromMilliseconds(100),
+                TestContext.Current.CancellationToken
+            )
+        );
+    }
+
+    [Fact]
+    public void Constructor_BaseUrl_CreatesDisposableClient()
+    {
+        // Act
+        var client = new MailHogClient(BaseUrl);
+        client.Dispose();
+
+        // Assert
+        Assert.IsAssignableFrom<IEmailLinkSource>(client);
+    }
+
+    #endregion
 }
