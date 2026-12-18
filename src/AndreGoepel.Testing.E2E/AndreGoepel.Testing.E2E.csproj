@@ -8,6 +8,9 @@
          if this project's transitive graph flowed through it. Every *.E2ETests project in the
          ecosystem opts out of lock files for the same reason; this package does too. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <!-- The xUnit extensibility reference makes SonarScanner classify this library as test code,
+         which would drop it from analysis and coverage. -->
+    <SonarQubeTestProject>false</SonarQubeTestProject>
   </PropertyGroup>
 
   <PropertyGroup>
