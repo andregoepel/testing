@@ -182,7 +182,7 @@ public class MailHogClientTests
         Assert.Equal("only part" + Environment.NewLine, body);
     }
 
-    private static JsonElement ParsePart(string json) => JsonDocument.Parse(json).RootElement;
+    private static JsonElement ParsePart(string json) => JsonElement.Parse(json);
 
     #region HTTP
 
@@ -312,7 +312,7 @@ public class MailHogClientTests
         client.Dispose();
 
         // Assert
-        Assert.IsAssignableFrom<IEmailLinkSource>(client);
+        Assert.IsType<IEmailLinkSource>(client, exactMatch: false);
     }
 
     #endregion

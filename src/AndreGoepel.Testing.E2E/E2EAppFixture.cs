@@ -185,6 +185,8 @@ public class E2EAppFixture(E2EAppFixtureOptions options) : IAsyncLifetime
         {
             await _app.DisposeAsync();
         }
+
+        GC.SuppressFinalize(this);
     }
 
     private static bool IsHeaded =>
