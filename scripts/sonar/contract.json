@@ -1,0 +1,16 @@
+{
+  "sdk": "11.0.101",
+  "serverVersion": "26.12.0.136340",
+  "centralServerId": "AA2DD71C-AaFDycIuQLOXJXX6YWNZ",
+  "gate": "Testing Library 1.0.0",
+  "solution": "AndreGoepel.Testing.slnx",
+  "tests": {
+    "AndreGoepel.Testing.Bunit.Tests": 15,
+    "AndreGoepel.Testing.E2E.Tests": 62
+  },
+  "coverageAnchors": [
+    "src/AndreGoepel.Testing.Bunit/BunitContextExtensions.cs",
+    "src/AndreGoepel.Testing.E2E/MailHogClient.cs"
+  ],
+  "sourceExclusions": ["**/bin/**", "**/obj/**", "**/.sonarqube/**", "artifacts/**"]
+}
