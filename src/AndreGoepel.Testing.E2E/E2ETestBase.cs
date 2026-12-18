@@ -37,6 +37,7 @@ public abstract class E2ETestBase<TFixture>(TFixture fixture) : IAsyncLifetime
     {
         await StopTracingAsync();
         await Context.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>

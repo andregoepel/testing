@@ -52,7 +52,8 @@ public sealed class TestLocalizerTests
     {
         // Arrange
         var generic = TestLocalizer.Create<SampleStrings>();
-        var nonGeneric = TestLocalizer.Create(typeof(SampleStrings));
+        var resourceSource = typeof(SampleStrings);
+        var nonGeneric = TestLocalizer.Create(resourceSource);
 
         // Act / Assert
         Assert.Equal(generic["Greeting"].Value, nonGeneric["Greeting"].Value);
