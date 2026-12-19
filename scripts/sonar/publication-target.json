@@ -1,0 +1,9 @@
+{
+  "repository": "andregoepel/testing",
+  "readinessWorkflowId": 459500453,
+  "packages": [
+    "AndreGoepel.Testing.Bunit",
+    "AndreGoepel.Testing.E2E"
+  ],
+  "verifierRevision": "f963972e849806da5fb3ccbec1c82f36e98d0fb2"
+}
