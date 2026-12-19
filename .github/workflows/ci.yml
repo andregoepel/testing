@@ -46,21 +46,3 @@ jobs:
             echo "::error::Vulnerable NuGet packages detected (see log above)."
             exit 1
           fi
-
-  pack-and-publish:
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-
-    permissions:
-      id-token: write # NuGet OIDC trusted publishing
-      contents: read
-
-    steps:
-      - uses: andregoepel/workflows/.github/actions/nuget-publish@f963972e849806da5fb3ccbec1c82f36e98d0fb2 # main
-        with:
-          dotnet-version: "11.0.x"
-          pack-projects: |
-            src/AndreGoepel.Testing.Bunit/AndreGoepel.Testing.Bunit.csproj
-            src/AndreGoepel.Testing.E2E/AndreGoepel.Testing.E2E.csproj
-          nuget-user: ${{ secrets.NUGET_USER }}
